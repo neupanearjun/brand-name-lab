@@ -45,14 +45,73 @@ CONSONANTS = 'bcdfghjklmnprstv'
 VOWELS = 'aeiou'
 
 
-def pronounceable(name):
-    """A light heuristic, not a linguistic or legal guarantee."""
-    if re.search(r'[^a-z]', name): return False
-    if re.search(r'[bcdfghjklmnpqrstvwxyz]{3,}', name): return False
-    if re.search(r'[aeiou]{3,}', name): return False
-    if len(set(name)) < 4: return False
-    return True
+SOFT_CONSONANTS = 'lmnrsv'
+SOFT_SYLLABLE_CONSONANTS = 'llllmmmmnnnnrrrrssssvvvvllmnrrkkttppdd'
+SOFT_SYLLABLE_VOWELS = 'aaaeeeeiiiiooooouu'
+SOFT_ENDINGS = 'ainorly'
 
+
+def pronounceable(name, strict=True):
+    """Conservative English-oriented spelling fluency heuristic, not universal phonetics."""
+    n = str(name).strip().lower()
+    if not 4 <= len(n) <= 10 or not re.fullmatch(r'[a-z]+', n):
+        return False
+    if re.search(r'([a-z])\1', n) or re.search(r'[aeiou]{2,}', n):
+        return False
+    if re.search(r'[^aeiouy]{3,}', n) or sum(c in VOWELS for c in n) < 2:
+        return False
+    if n[0] in VOWELS and n[1] not in SOFT_CONSONANTS and strict:
+        return False
+    if n[-1] not in SOFT_ENDINGS or 'y' in n[1:-1]:
+        return False
+    if strict:
+        if re.search(r'[^aeiouy]{2}', n) or sum(c in 'bdgkpt' for c in n) > 1:
+            return False
+    else:
+        clusters = re.findall(r'[^aeiouy]{2}', n)
+        allowed = {'bl','br','dr','fl','gl','gr','kl','kr','pl','pr','sl','sm','sn',
+                   'sp','st','tr','vr','nd','nt','ld','ll','mm','nn','rr'}
+        if len(clusters) > 1 or any(c not in allowed for c in clusters):
+            return False
+    syllables = [n[i:i+2] for i in range(len(n)-1)
+                 if n[i] not in VOWELS and n[i+1] in VOWELS]
+    return len(syllables) == len(set(syllables))
+
+
+def phonetic_quality(name, strict=True):
+    """Higher means easier to read, not safer or available to trademark."""
+    n = str(name).lower()
+    if not pronounceable(n, strict=strict):
+        return -100.0
+    score = 50.0
+    score += 2.3 * sum(ch in SOFT_CONSONANTS for ch in n)
+    score -= 1.8 * sum(ch in 'bdgkpt' for ch in n)
+    score -= 2.0 * sum(ch in 'jqxz' for ch in n)
+    score += 3 if n[-1] in 'aio' else (2 if n[-1] in 'nlr' else 0)
+    score += 2 if n[0] in 'lmnrsvaei' else 0
+    score += 3 if len(n) in (5, 6) else 0
+    score += min(3, len(set(c for c in n if c not in VOWELS)))
+    if len(set(n)) <= 3:
+        score -= 8
+    return score
+
+
+def generated_soft_pattern(rng, length, first_letter=''):
+    """Build natural consonant/vowel syllable sequences, not arbitrary shuffles."""
+    begins_vowel = first_letter in VOWELS if first_letter else rng.random() < 0.16
+    pattern = ''.join(('V' if (i % 2 == 0) == begins_vowel else 'C')
+                      for i in range(length))
+    chars = []
+    for i, role in enumerate(pattern):
+        if i == 0 and first_letter:
+            ch = first_letter
+        elif role == 'V':
+            ch = rng.choice(SOFT_SYLLABLE_VOWELS)
+        else:
+            consonants = 'llllmmmmnnnnrrrrss' if i == length-1 else SOFT_SYLLABLE_CONSONANTS
+            ch = rng.choice(consonants)
+        chars.append(ch)
+    return ''.join(chars)
 
 def parse_letter_pool(raw):
     """Parse the exact letter tiles provided by the user; duplicate entries are tiles."""
@@ -86,34 +145,19 @@ def letter_pool_extra(rng, existing):
     return rng.choice(letters)
 
 
-def soft_name_score(name, comment=''):
-    """Simple pronunciation heuristic, not proof of language or brand suitability."""
-    vowels = sum(ch in 'aeiou' for ch in name)
-    score = 0.0
-    score += 5 if 0.28 <= vowels / len(name) <= 0.65 else -5
-    score += 1.5 if name[-1] in 'aeio' else 0
-    score += 1 if name[0] in 'lmnrsv' else 0
-    score += sum(0.6 for ch in name if ch in 'lmnrsv')
-    score -= 9 * len(re.findall(r'[^aeiou]{3,}', name))
-    score -= 7 * len(re.findall(r'[aeiou]{3,}', name))
-    score -= 2 * len(re.findall(r'([a-z])\1', name))
-    score -= 6 * len(re.findall(r'[^aeiou]{2}', name))
-    score -= 3 if len(name) > 1 and name[:2].count('a') == 0 and all(ch not in 'aeiou' for ch in name[:2]) else 0
-    score += 0.8 * sum((name[i] in 'aeiou') != (name[i+1] in 'aeiou')
-                       for i in range(len(name)-1))
-    # For a recognized concept, favor sounds also seen in its historical roots,
-    # but NEVER relax letter-pool constraints just to follow a theme.
+def soft_name_score(name, comment='', strict=True):
+    score = phonetic_quality(name, strict=strict)
+    if score < 0:
+        return score
     category = theme_category(comment) if comment else None
     if category:
         roots = [r for r, _ in THEME_ROOTS[category]]
         for root in roots:
-            for idx in range(len(root) - 1):
-                if root[idx:idx+2] in name:
-                    score += 0.18
+            if any(root[i:i+3] in name for i in range(max(0, len(root)-2))):
+                score += 1.5
     return score
 
-
-def generate_from_pool(count, min_len, max_len, excluded, pool, first_letter='', comment='', seed=None):
+def generate_from_pool(count, min_len, max_len, excluded, pool, first_letter='', comment='', seed=None, strict=True):
     """Use only supplied letters when enough; add only deficit otherwise.
 
     If a fixed first letter is selected, it consumes one corresponding tile.
@@ -128,7 +172,7 @@ def generate_from_pool(count, min_len, max_len, excluded, pool, first_letter='',
     seen = {str(x).strip().lower() for x in excluded}
     candidates = {}
     attempts = 0
-    attempt_limit = min(70000, max(7000, count * 200))
+    attempt_limit = min(90000, max(9000, count * 250))
     while attempts < attempt_limit:
         attempts += 1
         target = rng.randint(min_len, max_len)
@@ -153,8 +197,8 @@ def generate_from_pool(count, min_len, max_len, excluded, pool, first_letter='',
             continue
         # Discard the least pronounceable results, but don't require four
         # distinct characters when users intentionally supply duplicates.
-        score = soft_name_score(candidate, comment)
-        if score < -7:
+        score = soft_name_score(candidate, comment, strict=strict)
+        if score < 0:
             continue
         candidates[candidate] = (score, rng.random())
         # For smaller pools, near-exhaustive searching avoids premature repeats.
@@ -170,32 +214,26 @@ def force_first_letter(candidate, letter):
     return letter + candidate[1:] if candidate else candidate
 
 
-def generate(count=50, min_len=5, max_len=8, seed=None, excluded=(), letter_pool=(), first_letter=''):
+def generate(count=50, min_len=5, max_len=8, seed=None, excluded=(), letter_pool=(), first_letter='', strict=True):
     if letter_pool:
-        return generate_from_pool(count, min_len, max_len, excluded, letter_pool, first_letter, seed=seed)
-    r = random.Random(seed)
-    out, seen = [], set(x.lower().strip() for x in excluded)
+        return generate_from_pool(count, min_len, max_len, excluded,
+                                  letter_pool, first_letter, seed=seed, strict=strict)
+    rng = random.Random(seed)
+    seen = {str(x).strip().lower() for x in excluded}
+    ranked = {}
     attempts = 0
-    while len(out) < count and attempts < count * 350:
+    while attempts < min(80000, max(6000, count * 230)):
         attempts += 1
-        mode = r.choice(['syllables', 'syllables', 'compact', 'flip'])
-        if mode == 'syllables':
-            candidate = r.choice(START) + r.choice(MID) + r.choice(END)
-            if r.random() < 0.25: candidate = candidate[:-1]
-        elif mode == 'compact':
-            candidate = r.choice(START) + r.choice(MID) + r.choice(END)
-            candidate = candidate[:r.choice([5,6,7])]
-        else:
-            candidate = r.choice(START) + r.choice(END) + r.choice(MID)
-        candidate = force_first_letter(candidate, first_letter)
-        if not min_len <= len(candidate) <= max_len or not pronounceable(candidate): continue
-        if candidate in seen or candidate in LOCAL_LANGUAGE_RISKS: continue
-        if any(candidate.endswith(s) for s in ['lumi','nova','wear','style','fashion']): continue
-        if candidate[:2] == candidate[2:4] or candidate[2:4] == candidate[4:6]: continue
-        seen.add(candidate)
-        out.append(candidate)
-    return out
-
+        candidate = generated_soft_pattern(rng, rng.randint(min_len, max_len), first_letter)
+        if candidate in seen or candidate in ranked or candidate in LOCAL_LANGUAGE_RISKS:
+            continue
+        score = soft_name_score(candidate, strict=strict)
+        if score < 0:
+            continue
+        ranked[candidate] = (score, rng.random())
+        if len(ranked) >= count * 9 and attempts >= count * 45:
+            break
+    return [n for n, _ in sorted(ranked.items(), key=lambda x: x[1], reverse=True)[:count]]
 
 # Small, transparent multilingual inspiration bank. These roots are inspiration,
 # not trademark clearance, and their adapted forms are invented brand candidates.
@@ -236,7 +274,7 @@ def theme_category(comment):
     return None
 
 
-def themed_generate(count, min_len, max_len, excluded, letter_pool, first_letter, comment, seed=None):
+def themed_generate(count, min_len, max_len, excluded, letter_pool, first_letter, comment, seed=None, strict=True):
     """Offline thematic blends. Returns [] for an unknown topic (no fake relevance)."""
     category = theme_category(comment)
     if not category:
@@ -244,7 +282,7 @@ def themed_generate(count, min_len, max_len, excluded, letter_pool, first_letter
     if letter_pool:
         # A letter pool is a hard constraint: a theme only nudges ranking.
         return generate_from_pool(count, min_len, max_len, excluded, letter_pool,
-                                  first_letter, comment=comment, seed=seed)
+                                  first_letter, comment=comment, seed=seed, strict=strict)
     rng = random.Random(seed)
     roots = [root for root, _ in THEME_ROOTS[category]]
     endings = ['ra','ri','ro','la','li','lo','na','ni','no','ma','mi','mo','va','vi','ka','ki','ko','re','el','en','io']
@@ -269,14 +307,14 @@ def themed_generate(count, min_len, max_len, excluded, letter_pool, first_letter
         candidate = force_first_letter(candidate, first_letter)
         if candidate in seen or candidate in LOCAL_LANGUAGE_RISKS: continue
         if not min_len <= len(candidate) <= max_len: continue
-        if not pronounceable(candidate): continue
+        if not pronounceable(candidate, strict=strict): continue
         seen.add(candidate)
         found.append(candidate)
         if len(found) >= count: break
     return found
 
 
-def ai_themed_generate(comment, count, min_len, max_len, excluded, letter_pool, first_letter, api_key):
+def ai_themed_generate(comment, count, min_len, max_len, excluded, letter_pool, first_letter, api_key, strict=True):
     """Optional paid model-based creative generation for arbitrary user topics/languages."""
     if not api_key:
         return [], 'No OpenAI API key — only built-in themes available'
@@ -285,7 +323,7 @@ def ai_themed_generate(comment, count, min_len, max_len, excluded, letter_pool, 
         'the following user concept. Draw creative inspiration from languages worldwide, including '
         'Nepali, Sanskrit and other regional languages when appropriate, but never claim words are '
         'verified translations. Blend and change roots into coined words, not exact dictionary words. '
-        'Do not imply domain or trademark availability. Output a JSON object with key names, an array '
+        'Prefer flowing two- or three-syllable names with soft consonants L/M/N/R/S/V and no adjacent vowels or doubled letters. Do not imply domain or trademark availability. Output a JSON object with key names, an array '
         f'of up to {min(count*2, 250)} lowercase alphabetic names, each {min_len} to {max_len} letters. '
         f'Letter pool: {list(letter_pool)} (repeated letters are separate tiles). '
         'HARD CONSTRAINT: when a candidate is no longer than the pool size, use '
@@ -309,7 +347,7 @@ def ai_themed_generate(comment, count, min_len, max_len, excluded, letter_pool, 
         for entry in raw:
             n = str(entry).strip().lower()
             if (n in seen or n in LOCAL_LANGUAGE_RISKS or not min_len <= len(n) <= max_len
-                or not pronounceable(n) or not pool_matches(n, letter_pool)
+                or not pronounceable(n, strict=strict) or not pool_matches(n, letter_pool)
                 or (first_letter and not n.startswith(first_letter))):
                 continue
             out.append(n)
@@ -484,6 +522,13 @@ with st.sidebar:
     st.header('Generate')
     count = st.slider('Number of names', 10, 200, 50, step=10)
     sizes = st.slider('Letter length', 4, 10, (5, 7))
+    quality_choice = st.selectbox(
+        'Pronunciation quality',
+        ['Smooth & easy to spell (recommended)', 'Balanced (more flexibility with letter pools)'],
+        help='Smooth rejects doubled letters, adjacent vowels, and awkward clusters. '
+             'Letter pools and first-letter choices stay mandatory.'
+    )
+    strict_smooth = quality_choice.startswith('Smooth')
     requested_letter_pool = st.text_input(
         'Letter pool (optional; separate each letter with a comma)',
         placeholder='e.g. m, l, a, y, e',
@@ -526,6 +571,7 @@ with st.sidebar:
         help='Blank = completely random. With text, use topic-inspired roots. An optional OpenAI API key supports custom themes and broader language inspiration.'
     )
     st.caption('Blank inspiration = random names. Text = related invented names (not verified words or trademarks).')
+    st.caption('Smooth mode prioritizes comfortable spelling and pronunciation. If the chosen letter pool cannot form enough smooth names, fewer are returned.')
     st.caption('Example: m, l, a, y, e + length 5 uses exactly those five letters. Length 7 adds two extra letters. Twelve supplied letters + length 5 takes a five-letter subset.')
     st.caption('The letter pool and starting letter apply only to NEW batches. Saved batches and screening history are unchanged.')
     excluded = st.text_area('Names to exclude (one per line)', value='milay\nvilonuma\nvinoluma\naritzia\nlululemon')
@@ -634,18 +680,18 @@ with left:
             # An AI key enables arbitrary topics and multilingual inspiration. Built-in
             # offline themes work without a key and avoid adding latency/API cost.
             if ai_key:
-                fresh, generation_status = ai_themed_generate(topic, count, sizes[0], sizes[1], exclusions, pool, first_letter, ai_key)
+                fresh, generation_status = ai_themed_generate(topic, count, sizes[0], sizes[1], exclusions, pool, first_letter, ai_key, strict=strict_smooth)
                 generation_mode = 'AI thematic'
                 if not fresh:
                     st.warning(generation_status)
             else:
-                fresh = themed_generate(count, sizes[0], sizes[1], exclusions, pool, first_letter, topic)
+                fresh = themed_generate(count, sizes[0], sizes[1], exclusions, pool, first_letter, topic, strict=strict_smooth)
                 generation_mode = 'built-in thematic'
                 if not theme_category(topic):
                     st.warning('This topic is not in the offline inspiration bank. Add an OpenAI API key for arbitrary topics/language-inspired names, or try clothing, nature, comfort, or travel. No unrelated random names were substituted.')
         else:
             fresh = generate(count, sizes[0], sizes[1], seed=None, excluded=exclusions,
-                             letter_pool=pool, first_letter=first_letter)
+                             letter_pool=pool, first_letter=first_letter, strict=strict_smooth)
         if fresh:
             batch = {
                 'id': uuid.uuid4().hex[:12],
