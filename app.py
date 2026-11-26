@@ -37,6 +37,7 @@ LINKS = {
     'UK IPO': 'https://trademarks.ipo.gov.uk/ipo-tmtext',
 }
 HEADERS = {'User-Agent': 'BrandNameLab/1.5', 'Accept': 'application/rdap+json, application/json;q=0.9'}
+SCREENING_VERSION = 2
 
 START = ['ba','be','bi','bo','da','de','di','do','fa','fe','fi','ga','ge','gi','go','ha','he','ka','ke','ki','ko','la','le','li','lo','ma','me','mi','mo','na','ne','ni','no','pa','pe','pi','po','ra','re','ri','ro','sa','se','si','so','ta','te','ti','to','va','ve','vi','vo','ya','ye']
 MID = ['ra','ri','ro','la','le','li','lo','ma','me','mi','mo','na','ne','ni','no','va','ve','vi','vo','pa','pe','pi','po','ta','te','ti','to','ka','ke','ki','ko','da','de','di','do','sa','se','si','so']
@@ -379,25 +380,55 @@ def rdap_check(domain):
         return f'UNKNOWN ({type(exc).__name__}: {str(exc)[:90]})', url
 
 
-def serper_search(name, api_key):
-    """Uses the user's own Serper.dev API key for Google search results."""
-    if not api_key: return None, 'Not run — add a Serper API key', []
-    try:
-        response = requests.post('https://google.serper.dev/search',
-            headers={'X-API-KEY': api_key, 'Content-Type': 'application/json'},
-            json={'q': f'"{name}"', 'num': 10}, timeout=12)
-        if response.status_code != 200: return None, f'API error {response.status_code}', []
-        data = response.json()
-        results = data.get('organic', [])
-        hits = []
-        for item in results:
-            snippet = (item.get('title','') + ' ' + item.get('snippet','')).lower()
-            matched = name.lower() in re.sub(r'[^a-z0-9]', '', snippet)
-            hits.append({'title':item.get('title',''), 'url':item.get('link',''), 'snippet':item.get('snippet',''), 'exact_hint':matched})
-        return len(results), 'Search completed — manually inspect matches', hits
-    except requests.RequestException as exc:
-        return None, 'API request failed', []
+def exact_name_mention(name, text):
+    """Count names as separate words, not as substrings of unrelated names."""
+    pattern = r'(?<![a-z0-9])' + re.escape(name.casefold()) + r'(?![a-z0-9])'
+    return bool(re.search(pattern, str(text).casefold()))
 
+
+def serper_search(name, api_key, kind='web'):
+    """Preliminary indexed web discovery; never official trademark clearance.
+
+    Returns (exact_mention_count or None, status, snippets, raw_result_count).
+    """
+    if not api_key or not api_key.strip():
+        return None, 'NOT RUN — enter a valid Serper API key', [], 0
+    if kind not in ('web', 'trademark'):
+        raise ValueError('Invalid web search type')
+    query = f'"{name}" trademark' if kind == 'trademark' else f'"{name}"'
+    try:
+        response = requests.post(
+            'https://google.serper.dev/search',
+            headers={'X-API-KEY':api_key.strip(), 'Content-Type':'application/json'},
+            json={'q':query, 'num':10}, timeout=16)
+        if response.status_code != 200:
+            return None, f'ERROR — Serper HTTP {response.status_code} (verify key, credits and limits)', [], 0
+        data = response.json()
+        organic = data.get('organic')
+        if not isinstance(organic, list):
+            return None, 'ERROR — Serper response missing organic results', [], 0
+        hits = []
+        for item in organic:
+            if not isinstance(item, dict):
+                continue
+            title = str(item.get('title') or '')
+            snippet = str(item.get('snippet') or '')
+            combined = title + ' ' + snippet
+            exact = exact_name_mention(name, combined)
+            trademark_hint = bool(re.search(
+                r'\b(trademark|trade mark|trade-mark|registration|registered mark|uspto|cipo)\b',
+                combined, re.I))
+            hits.append({
+                'title':title, 'url':str(item.get('link') or ''),
+                'snippet':snippet, 'exact_hint':exact,
+                'trademark_hint':exact and trademark_hint
+            })
+        matched = sum(
+            1 for item in hits
+            if item['exact_hint'] and (kind == 'web' or item['trademark_hint']))
+        return matched, 'COMPLETED — limited indexed web search', hits, len(hits)
+    except (requests.RequestException, ValueError, TypeError, AttributeError) as exc:
+        return None, f'ERROR — web search failed ({type(exc).__name__})', [], 0
 
 # Curated EXACT spellings only. Matching substrings would produce many false flags.
 # This is an intentionally small list; absence is NOT a language or slang clearance.
@@ -476,38 +507,68 @@ def language_remarks(findings, ai_status):
     return 'NOT CHECKED globally — no local match'
 
 
-def candidate_worker(name, key, domains, ai_key=""):
-    result = {'name': name, 'searched_at_utc':datetime.now(timezone.utc).isoformat()}
+def screening_priority(result, domains, trademark_web_enabled=True):
+    """Explain the *next action*; domain registration does not prove trademark conflict."""
+    registered = [t for t in domains if result.get('.'+t) == 'REGISTERED']
+    unknown = [t for t in domains
+               if result.get('.'+t, '').startswith(('UNKNOWN', 'RATE-LIMITED'))]
+    web_hits = result.get('web_hits')
+    tm_hits = result.get('trademark_web_hits')
+    flags = []
+    if registered:
+        flags.append('DOMAIN REGISTERED: ' + ', '.join('.'+t for t in registered))
+    if isinstance(web_hits, int) and web_hits > 0:
+        flags.append('REVIEW exact-name web mentions')
+    if isinstance(tm_hits, int) and tm_hits > 0:
+        flags.append('REVIEW trademark-related web mentions')
+    if flags:
+        return ' | '.join(flags) + ' (not legal clearance)', 2
+    if unknown or not isinstance(web_hits, int) or (
+            trademark_web_enabled and not isinstance(tm_hits, int)):
+        return 'INCOMPLETE — checks unavailable or inconclusive', 1
+    return 'PRELIMINARY SHORTLIST — official trademark review still required', 0
+
+
+def candidate_worker(name, key, domains, ai_key="", trademark_web_enabled=True):
+    result = {'name':name, 'searched_at_utc':datetime.now(timezone.utc).isoformat(),
+              'screening_version':SCREENING_VERSION}
     for tld in domains:
         status, url = rdap_check(f'{name}.{tld}')
         result[f'.{tld}'] = status
         result[f'.{tld} RDAP'] = url
-    count, status, hits = serper_search(name, key)
-    result['web_hits'] = count if count is not None else 'not checked'
+    count, status, hits, raw_count = serper_search(name, key)
+    result['web_hits'] = count if count is not None else 'NOT CHECKED'
     result['web_status'] = status
     result['web_results'] = hits
-    # The prioritization is intentionally conservative, not a legal clearance score.
-    domain_registered = any(result.get('.'+t) == 'REGISTERED' for t in domains)
-    domain_unknown = any('UNKNOWN' in result.get('.'+t,'') or 'BLOCKED' in result.get('.'+t,'') or 'RATE-LIMITED' in result.get('.'+t,'') for t in domains)
-    exact_web = any(h['exact_hint'] for h in hits)
-    if domain_registered or exact_web:
-        result['priority'] = 'REVIEW CONFLICT — registered domain or web use'
-    elif not key or domain_unknown or count is None:
-        result['priority'] = 'INCOMPLETE — more checks needed'
+    result['web_results_returned'] = raw_count
+    if trademark_web_enabled:
+        tm_count, tm_status, tm_results, tm_raw_count = serper_search(name, key, kind='trademark')
     else:
-        result['priority'] = 'REVIEW — no obvious hit in limited checks'
-    result['trademark'] = 'NOT CHECKED — official manual clearance required'
+        tm_count, tm_status, tm_results, tm_raw_count = (
+            None, 'NOT RUN — trademark web discovery disabled', [], 0)
+    result['trademark_web_hits'] = tm_count if tm_count is not None else 'NOT CHECKED'
+    result['trademark_web_status'] = tm_status
+    result['trademark_web_results'] = tm_results
+    result['trademark_web_results_returned'] = tm_raw_count
+    if tm_count is None:
+        result['trademark'] = 'NOT CHECKED — official trademark search still required'
+    elif tm_count:
+        result['trademark'] = 'POSSIBLE ONLINE MENTIONS — verify official registers'
+    else:
+        result['trademark'] = 'NO ONLINE MENTIONS FOUND — official registers NOT checked'
+    result['priority'], result['priority_rank'] = screening_priority(
+        result, domains, trademark_web_enabled)
     ai_findings, ai_status = ai_language_risk(name, ai_key)
     findings = combine_risks(local_language_risk(name), ai_findings)
     result['language_risk'] = findings
     result['language_review_status'] = ai_status
     result['remarks'] = language_remarks(findings, ai_status)
-    result['language_risk_rank'] = max((RISK_ORDER[f['risk']] for f in findings), default=0)
+    result['language_risk_rank'] = max(
+        (RISK_ORDER[f['risk']] for f in findings), default=0)
     return result
 
-
 def export_csv(records):
-    cols = ['name', '.com', '.ca', '.in', 'remarks', 'language_review_status', 'web_hits', 'web_status', 'trademark', 'priority', 'searched_at_utc']
+    cols = ['name', '.com', '.ca', '.in', 'remarks', 'language_review_status', 'web_hits', 'web_results_returned', 'web_status', 'trademark_web_hits', 'trademark_web_status', 'trademark', 'priority', 'searched_at_utc']
     out = io.StringIO()
     writer = csv.DictWriter(out, fieldnames=cols, extrasaction='ignore')
     writer.writeheader(); writer.writerows(records)
@@ -580,6 +641,11 @@ with st.sidebar:
     st.caption('Domain records use RDAP. A “not found” response is NOT guaranteed availability.')
     selected_domains = st.multiselect('Domain extensions', ['com','ca','in'], default=['com','ca','in'])
     serper_key = st.text_input('Serper.dev API key (optional)', value=os.environ.get('SERPER_API_KEY',''), type='password', help='Needed for automated indexed Google web results. Key is used only for API requests while this app runs.')
+    st.caption('Web hits count exact-name mentions in returned snippets; 0 is not proof of no existing use.')
+    trademark_web_check = st.checkbox('Check trademark-related WEB mentions (additional search per name)', value=True,
+        help='This searches indexed web pages mentioning trademarks. It does NOT query CIPO or USPTO trademark databases, and it uses an additional Serper request per name.')
+    if not serper_key.strip():
+        st.warning('Web Hits and trademark web discovery are DISABLED until a Serper API key is provided. Domain lookups can still run.')
     st.caption('Without a web API key, the app can still generate names, run RDAP domain checks, and provide manual search links.')
     st.divider()
     st.header('Language & slang risks')
@@ -657,7 +723,8 @@ def build_queue(chosen_names, selected_names, result_map, include_previously_che
     allowed = set(chosen_names)
     seen = set()
     return [name for name in selected_names
-            if name in allowed and (include_previously_checked or name not in result_map)
+            if name in allowed and (include_previously_checked or name not in result_map
+                or result_map[name].get('screening_version', 0) < SCREENING_VERSION)
             and not (name in seen or seen.add(name))]
 
 
@@ -770,8 +837,8 @@ if ws['batches']:
         st.info('Screening scope: ' + ' · '.join(chosen_labels) + f' — {len(current_names)} total names')
     else:
         st.warning('No batch selected. Choose one or more saved batches above to enable screening.')
-    already_checked = [n for n in current_names if n in prior_results]
-    unchecked = [n for n in current_names if n not in prior_results]
+    already_checked = [n for n in current_names if n in prior_results and prior_results[n].get('screening_version', 0) >= SCREENING_VERSION]
+    unchecked = [n for n in current_names if n not in prior_results or prior_results[n].get('screening_version', 0) < SCREENING_VERSION]
     show_checked = st.checkbox('Include previously screened names in selection (to rerun them)', value=False)
     available_names = current_names if show_checked else unchecked
     valid = set(available_names)
@@ -790,7 +857,7 @@ if ws['batches']:
             st.session_state.screen_selection = []
             st.rerun()
     names_to_check = st.multiselect('Select names to screen', available_names, key='screen_selection')
-    st.caption(f'{len(names_to_check)} selected · {len(unchecked)} never screened · {len(already_checked)} previously screened in selected batches')
+    st.caption(f'{len(names_to_check)} selected · {len(unchecked)} new or old-method results eligible for screening · {len(already_checked)} updated results')
     queued = build_queue(current_names, names_to_check, prior_results, show_checked)
     st.write(f'**Ready to screen: {len(queued)} names from {len(chosen_labels)} selected batch(es).**')
     with st.expander('Preview the exact names that will be screened'):
@@ -799,6 +866,8 @@ if ws['batches']:
         st.warning('Previously screened selections will be checked again and their old results replaced.')
     if len(queued) > 50:
         st.warning('Checking many names may cause RDAP rate limits or consume paid web-search requests.')
+    if queued and serper_key.strip():
+        st.caption(f'Estimated Serper searches: {len(queued) * (2 if trademark_web_check else 1)} (one web search per name, plus one trademark-related web search if selected).')
     if st.button(f'Run preliminary screening ({len(queued)} names)',
                  disabled=not queued or not selected_domains, type='primary'):
         # Make a fixed snapshot at click time; never use all saved names here.
@@ -810,7 +879,7 @@ if ws['batches']:
         progress = st.progress(0, text=f'Checking {len(run_queue)} names in selected batches…')
         rows = []
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            futures = [pool.submit(candidate_worker, n, serper_key, selected_domains, ai_key) for n in run_queue]
+            futures = [pool.submit(candidate_worker, n, serper_key, selected_domains, ai_key, trademark_web_check) for n in run_queue]
             for i, future in enumerate(as_completed(futures)):
                 try:
                     rows.append(future.result())
@@ -837,25 +906,32 @@ if ws['results']:
         if 'remarks' not in r:
             r['remarks'] = 'NOT CHECKED — pre-v1.5 result (rerun screening)'
     rows = sorted(rows, key=lambda r: (
-        0 if fully_not_found(r, ['com', 'ca', 'in']) else 1,
+        r.get('priority_rank', 1),
         1 if r.get('language_risk_rank',0) > 0 else 0,
+        0 if fully_not_found(r, selected_domains) else 1,
         r['name'].lower()))
     matches = sum(fully_not_found(r, ['com', 'ca', 'in']) for r in rows)
-    st.write(f'**{matches}** of **{len(rows)}** shown have NOT FOUND for all three: .com, .ca and .in.')
-    cols = ['name', '.com', '.ca', '.in', 'remarks', 'web_hits', 'priority', 'trademark', 'searched_at_utc']
+    st.write(f'**{matches}** of **{len(rows)}** shown have NOT FOUND in the selected domain extensions (not registrar-confirmed).')
+    cols = ['name', '.com', '.ca', '.in', 'web_hits', 'web_status', 'trademark_web_hits', 'trademark', 'priority', 'remarks', 'searched_at_utc']
     st.dataframe([{k: r.get(k, '—') for k in cols} for r in rows], use_container_width=True, hide_index=True)
     st.download_button('Download sorted screening CSV', export_csv(rows), 'brand_name_screening.csv', 'text/csv')
     if rows:
         chosen = st.selectbox('Inspect name evidence', [r['name'] for r in rows])
         record = next(r for r in rows if r['name'] == chosen)
-        st.write(f"**Web:** {record.get('web_status', 'not checked')}")
+        st.write(f"**Web:** {record.get('web_status', 'not checked')} — {record.get('web_hits','NOT CHECKED')} exact mentions in {record.get('web_results_returned', 0)} returned results")
+        st.write(f"**Trademark-related web discovery:** {record.get('trademark_web_status', 'not checked')} — {record.get('trademark_web_hits','NOT CHECKED')} possible mentions")
+        st.info('Trademark-related web discovery is NOT an official trademark-register search. Even with zero mentions, examine CIPO and USPTO directly, including similar names and Class 25 where relevant.')
         st.write(f"**Language screen:** {record.get('language_review_status', 'NOT CHECKED — old result')}")
         for finding in record.get('language_risk', []):
             st.write(f"- {finding['language']}: {finding['risk']} — {finding.get('source','unverified')}")
             if finding.get('note'):
                 st.caption(finding['note'])
+        st.markdown('**General web search results**')
         for hit in record.get('web_results', []):
-            st.markdown(f"- [{hit['title']}]({hit['url']}) — {hit['snippet'][:180]}")
+            st.markdown(f"- [{'EXACT' if hit.get('exact_hint') else 'Related'}] [{hit['title']}]({hit['url']}) — {hit['snippet'][:180]}")
+        st.markdown('**Trademark-related web results (unverified)**')
+        for hit in record.get('trademark_web_results', []):
+            st.markdown(f"- [{'POSSIBLE' if hit.get('trademark_hint') else 'Related'}] [{hit['title']}]({hit['url']}) — {hit['snippet'][:180]}")
         for t in selected_domains:
             rdap_link = record.get('.' + t + ' RDAP', '')
             st.markdown(f"- **{chosen}.{t}** — {record.get('.' + t, 'not checked')}" +
@@ -863,7 +939,7 @@ if ws['results']:
 
 st.divider()
 st.subheader('Official trademark review — REQUIRED before choosing a name')
-st.write('This step is manual, because public trademark registers are not all suitable or licensed for automated worldwide name searching. Check exact names, spelling variants, phonetic similarities, translations, and relevant goods/services (especially Nice Class 25).')
+st.write('Official trademark registries are NOT queried automatically. Web mentions may point to possible matches, but are not official registry evidence. Search exact names, variants, phonetic similarities, translations, and relevant goods/services (especially Nice Class 25) in the official databases.')
 for name,url in LINKS.items():
     st.markdown(f'- [{name}]({url})')
 
