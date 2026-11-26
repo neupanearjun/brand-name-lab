@@ -404,9 +404,9 @@ def serper_search(name, api_key, kind='web'):
         if response.status_code != 200:
             return None, f'ERROR — Serper HTTP {response.status_code} (verify key, credits and limits)', [], 0
         data = response.json()
-        organic = data.get('organic')
-        if not isinstance(organic, list):
-            return None, 'ERROR — Serper response missing organic results', [], 0
+        organic = data.get('organic', [])
+        if not isinstance(data, dict) or not isinstance(organic, list):
+            return None, 'ERROR — unexpected Serper response structure', [], 0
         hits = []
         for item in organic:
             if not isinstance(item, dict):
