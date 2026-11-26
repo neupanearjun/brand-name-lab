@@ -20,7 +20,7 @@ from urllib.parse import quote
 import requests
 import streamlit as st
 
-st.set_page_config(page_title="Brand Name Lab · Creative Naming Studio", page_icon="✳", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Brand Name Lab", page_icon="✳", layout="wide")
 
 # All domain results are preliminary; 'not found' cannot guarantee registration eligibility.
 RDAP = {
@@ -575,79 +575,83 @@ def export_csv(records):
     return out.getvalue().encode('utf-8-sig')
 
 
-
-st.markdown("""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,500&display=swap');
-:root { --bn-ink: #25302d; --bn-muted: #74817c; --bn-cream: #f8f9f6; --bn-green: #2e5749; --bn-border: #e5eae4; }
-html, body, [class*="st-"] { font-family:'DM Sans',sans-serif; }
-.stApp { background: radial-gradient(ellipse 58% 26% at 85% -8%, #e0eae1 0%, transparent 75%),
-                    radial-gradient(ellipse 48% 20% at 8% 0%, #f1e7df 0%, transparent 70%), #f8f9f6; color:var(--bn-ink); }
-[data-testid="stHeader"] { background:transparent; }
-[data-testid="stSidebar"] { background:#f2f5f1; border-right:1px solid var(--bn-border); }
-[data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 { color:var(--bn-ink); }
-.block-container { max-width:1170px; padding-top:1.75rem; padding-bottom:5rem; }
-.bn-brandbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:5px 2px 8px; }
-.bn-logo { display:flex; align-items:center; gap:10px; color:#28483e; font:800 17px/1 'Manrope',sans-serif; letter-spacing:-.045em; }
-.bn-mark { display:inline-grid; place-items:center; width:34px; height:34px; background:#2e5749; color:#fff; border-radius:11px; font-size:22px; line-height:1; font-weight:400; }
-.bn-brandbar .bn-meta { color:#73837a; letter-spacing:.12em; font-size:10px; font-weight:700; text-transform:uppercase; }
-.bn-hero { text-align:center; max-width:810px; margin:24px auto 42px; }
-.bn-eyebrow { display:inline-flex; align-items:center; gap:8px; padding:9px 15px; border:1px solid #dce6db; background:#ffffffaa; color:#507362; border-radius:99px; letter-spacing:.14em; font-size:10px; font-weight:800; text-transform:uppercase; }
-.bn-hero h1 { margin:18px 0 12px; font:800 clamp(43px,6.4vw,78px)/1.09 'Manrope', sans-serif; letter-spacing:-.068em; color:#243c33; }
-.bn-hero h1 em { font-family:'Playfair Display',serif; font-weight:500; letter-spacing:-.055em; color:#81a28f; }
-.bn-hero p { color:#6a7b70; font-size:clamp(14px,1.5vw,17px); line-height:1.65; margin:0 auto; max-width:615px; }
-.bn-section-kicker { font-size:11px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; color:#84938a; margin:16px 0 9px; }
-.bn-panel { padding:25px 24px; border:1px solid #e0e8de; background:linear-gradient(150deg,#edf5eb,#f7f9f3); border-radius:22px; }
-.bn-panel .bn-panel-title {font:700 20px/1.25 'Manrope',sans-serif;color:#2e5045;letter-spacing:-.035em;margin:12px 0}
-.bn-panel p { font-size:13px; color:#687b70; line-height:1.65; margin:0 0 12px; }
-.bn-mini {font-size:11px; letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#728a7b}
-.bn-stat { font:800 34px/1.2 'Manrope',sans-serif; color:#305848;letter-spacing:-.07em; }
-.bn-chips {display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.bn-chip {background:#ffffffc9; border:1px solid #dfe7dd; border-radius:30px; color:#547563; padding:7px 11px; font-size:11px;font-weight:700;}
-.bn-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:12px 0 18px; }
-.bn-name-card { border:1px solid #e2e8e1; border-radius:14px; background:#fff; padding:16px 10px; text-align:center; box-shadow:0 6px 22px #2e504508; }
-.bn-name-card strong { font:700 16px/1.25 'Manrope',sans-serif; letter-spacing:-.035em; color:#345346; text-transform:capitalize;overflow-wrap:anywhere;}
-.bn-name-card span {display:block;font-size:9px;text-transform:uppercase;letter-spacing:.14em;color:#abb8ae;margin-top:6px}
-div[data-testid="stTabs"] button[data-baseweb="tab"] { padding:12px 18px; font-weight:700; color:#7d8c82; }
-div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {color:#2e5749;}
-div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {background:#477a63;}
-div.stButton>button[kind="primary"] {background:#315c48; border:1px solid #315c48;color:white;border-radius:13px;padding:.74rem 1.55rem;font-weight:700; min-height:48px;box-shadow:0 7px 18px #315c4827;}
-div.stButton>button[kind="primary"]:hover {background:#244735;border-color:#244735;color:#fff;}
-div.stButton>button {border-radius:12px; min-height:41px;border-color:#d9e3d8;}
-div[data-testid="stTextArea"] textarea, div[data-testid="stTextInput"] input { background:#fff; border-radius:12px; }
-div[data-testid="stExpander"] {border-color:#dfe7dd;border-radius:14px;}
-div[data-testid="stMetric"] {background:#fff;border:1px solid var(--bn-border);border-radius:14px;padding:15px;}
-.bn-footer {border-top:1px solid #e1e8df;margin-top:48px;padding-top:24px;display:flex;justify-content:space-between;gap:14px; flex-wrap:wrap;color:#9aa89e;font-size:11px;}
-@media(max-width:780px) {
-  .bn-hero { margin:20px auto 27px; }
-  .bn-hero h1 { font-size:clamp(39px,10vw,62px); }
-  .bn-brandbar .bn-meta {display:none}
-  .bn-cards {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .bn-panel {padding:18px}
-  .block-container {padding-left:1rem;padding-right:1rem}
-}
-</style>
-""", unsafe_allow_html=True)
-
+st.title('✳ Brand Name Lab')
+st.caption('Invent names → screen domains and web usage → flag medium/high/very-high language risks → review trademarks.')
+st.warning('Global slang screening is NOT exhaustive. AI findings may be inaccurate, and no flag is not proof of cultural safety. Domain checks and trademarks also require independent verification.')
 
 with st.sidebar:
-    st.markdown("### ⚙️ Screening settings")
-    st.caption("Optional configuration for preliminary checks. Creative generation works without any screening API.")
+    st.header('Generate')
+    count = st.slider('Number of names', 10, 200, 50, step=10)
+    sizes = st.slider('Letter length', 4, 10, (5, 7))
+    quality_choice = st.selectbox(
+        'Pronunciation quality',
+        ['Smooth & easy to spell (recommended)', 'Balanced (more flexibility with letter pools)'],
+        help='Smooth rejects doubled letters, adjacent vowels, and awkward clusters. '
+             'Letter pools and first-letter choices stay mandatory.'
+    )
+    strict_smooth = quality_choice.startswith('Smooth')
+    requested_letter_pool = st.text_input(
+        'Letter pool (optional; separate each letter with a comma)',
+        placeholder='e.g. m, l, a, y, e',
+        help='Use ONLY these letters when the name length is at most the pool size. '
+             'When the name must be longer, the app uses every supplied letter and '
+             'adds only enough extra letters to reach the requested length. '
+             'Repeated letters count as separate tiles.'
+    )
+    # Derive the dropdown live so a fixed first letter always comes from
+    # the pool, rather than accidentally adding a foreign letter.
+    try:
+        preview_pool = parse_letter_pool(requested_letter_pool)
+        pool_error = ''
+    except ValueError as exc:
+        preview_pool, pool_error = (), str(exc)
+    if pool_error:
+        st.error(pool_error)
+    first_options = ['Any'] + (sorted(set(preview_pool)) if preview_pool else list(string.ascii_lowercase))
+    preferred_first = st.selectbox(
+        'Start names with (optional)', first_options,
+        format_func=lambda x: 'Any starting letter' if x == 'Any' else x.upper(),
+        help='Choose the first character. When you entered a pool, only letters '
+             'from that pool can be chosen, and the chosen letter is consumed from it.'
+    )
+    first_letter = '' if preferred_first == 'Any' else preferred_first
+    if preview_pool:
+        lo, hi = sizes
+        if lo == hi:
+            explanation = (f'{len(preview_pool)} supplied tiles → names of {lo} letters: '
+                           + ('use only a subset of your tiles' if lo < len(preview_pool)
+                              else 'use all of your tiles' if lo == len(preview_pool)
+                              else f'use all tiles plus {lo-len(preview_pool)} new letters'))
+        else:
+            explanation = (f'{len(preview_pool)} supplied tiles → names of {lo}–{hi} letters; '
+                           'use only pool tiles when enough, otherwise add the exact deficit.')
+        st.caption(explanation)
+    inspiration = st.text_area(
+        'Name inspiration / comments (optional)',
+        placeholder='e.g. clothing, soft fleece, premium everyday apparel, inspired by Nepali and Japanese textile words',
+        help='Blank = completely random. With text, use topic-inspired roots. An optional OpenAI API key supports custom themes and broader language inspiration.'
+    )
+    st.caption('Blank inspiration = random names. Text = related invented names (not verified words or trademarks).')
+    st.caption('Smooth mode prioritizes comfortable spelling and pronunciation. If the chosen letter pool cannot form enough smooth names, fewer are returned.')
+    st.caption('Example: m, l, a, y, e + length 5 uses exactly those five letters. Length 7 adds two extra letters. Twelve supplied letters + length 5 takes a five-letter subset.')
+    st.caption('The letter pool and starting letter apply only to NEW batches. Saved batches and screening history are unchanged.')
+    excluded = st.text_area('Names to exclude (one per line)', value='milay\nvilonuma\nvinoluma\naritzia\nlululemon')
+    st.divider()
+    st.header('Automatic checks')
+    st.caption('Domain records use RDAP. A “not found” response is NOT guaranteed availability.')
     selected_domains = st.multiselect('Domain extensions', ['com','ca','in'], default=['com','ca','in'])
-    with st.expander('Web discovery', expanded=False):
-        serper_key = st.text_input('Serper.dev API key (optional)',
-            value=os.environ.get('SERPER_API_KEY',''), type='password',
-            help='Web searches use Serper. Keep API keys private.')
-        trademark_web_check = st.checkbox('Search trademark-related web pages', value=True,
-            help='Additional paid web-search request per name; NOT an official trademark search.')
-        if not serper_key.strip():
-            st.caption('No web key: searches are marked NOT CHECKED, not zero.')
-    with st.expander('Language screening', expanded=False):
-        ai_key = st.text_input('OpenAI API key (optional; paid)',
-            value=os.environ.get('OPENAI_API_KEY',''), type='password',
-            help='Limited preliminary language review; not verified across all languages.')
-        st.caption('Without a key, only a tiny list of known problematic words is screened.')
-    workers = st.slider('Concurrent checks', 1, 5, 2, help='Lower values reduce rate-limiting.')
+    serper_key = st.text_input('Serper.dev API key (optional)', value=os.environ.get('SERPER_API_KEY',''), type='password', help='Needed for automated indexed Google web results. Key is used only for API requests while this app runs.')
+    st.caption('Web hits count exact-name mentions in returned snippets; 0 is not proof of no existing use.')
+    trademark_web_check = st.checkbox('Check trademark-related WEB mentions (additional search per name)', value=True,
+        help='This searches indexed web pages mentioning trademarks. It does NOT query CIPO or USPTO trademark databases, and it uses an additional Serper request per name.')
+    if not serper_key.strip():
+        st.warning('Web Hits and trademark web discovery are DISABLED until a Serper API key is provided. Domain lookups can still run.')
+    st.caption('Without a web API key, the app can still generate names, run RDAP domain checks, and provide manual search links.')
+    st.divider()
+    st.header('Language & slang risks')
+    ai_key = st.text_input('OpenAI API key (optional; paid usage)', value=os.environ.get('OPENAI_API_KEY',''), type='password', help='Enables an AI preliminary review across major languages. Not a verified dictionary or native-speaker clearance. Separate from a ChatGPT subscription.')
+    st.caption('Without this API key, ONLY a tiny curated list of known offensive exact words is checked. No flag does NOT mean a name is safe.')
+    workers = st.slider('Concurrent checks (use modestly)', 1, 5, 2)
 
 # Persistent, local data: survives browser refreshes and app restarts.
 DATA_DIR = Path(__file__).resolve().parent / 'data'
@@ -724,198 +728,73 @@ def build_queue(chosen_names, selected_names, result_map, include_previously_che
             and not (name in seen or seen.add(name))]
 
 
+ws = st.session_state.workspace
+names = all_names(ws)
+prior_results = {r['name']: r for r in ws['results']}
 
-
-def names_gallery(gallery_names, limit=36):
-    from html import escape
-    cards = []
-    for raw_name in gallery_names[:limit]:
-        safe_name = escape(str(raw_name).lower())
-        cards.append(
-            '<div class="bn-name-card"><strong>' + safe_name +
-            '</strong><span>name idea</span></div>'
-        )
-    if cards:
-        st.markdown('<div class="bn-cards">' + ''.join(cards) + '</div>',
-                    unsafe_allow_html=True)
-    if len(gallery_names) > limit:
-        st.caption(f'Showing the first {limit} of {len(gallery_names)} names. Use the download or copy control below to see all.')
-
-
-def gallery_summary(workspace):
-    from html import escape
-    batch_total = len(workspace['batches'])
-    name_total = len(all_names(workspace))
-    return (
-        '<div class="bn-panel"><div class="bn-mini">YOUR NAMING STUDIO</div>'
-        '<div class="bn-panel-title">Ideas with intention, not noise.</div>'
-        '<p>Use a gentle sound palette, invent from your own letters, '
-        'and build a shortlist you love.</p>'
-        f'<div class="bn-stat">{name_total}</div>'
-        '<div class="bn-mini">Ideas in your archive</div>'
-        f'<div class="bn-chips"><div class="bn-chip">{batch_total} collections</div>'
-        '<div class="bn-chip">Letter studio</div>'
-        '<div class="bn-chip">Soft sounds</div></div></div>'
-    )
-
-
-st.markdown("""
-<div class="bn-brandbar">
- <div class="bn-logo"><span class="bn-mark">✳</span> BRAND NAME LAB</div>
- <div class="bn-meta">THE CREATIVE NAMING STUDIO · BETA</div>
-</div>
-<div class="bn-hero">
- <div class="bn-eyebrow">✦ MORE THAN A NAME GENERATOR</div>
- <h1>Find a name that<br><em>feels right.</em></h1>
- <p>Turn a feeling into a name. Discover naturally flowing ideas, shape them with your own letters, and keep the ones you love.</p>
-</div>
-""", unsafe_allow_html=True)
-
-create_tab, library_tab, check_tab = st.tabs(
-    ['✦  Create names', '♡  My collection', '⌕  Check names'])
-
-with create_tab:
-    section_a, section_b = st.columns([1.55, 0.9], gap='large')
-    with section_a:
-        st.markdown('<div class="bn-section-kicker">01 / THE CREATIVE BRIEF</div>', unsafe_allow_html=True)
-        st.subheader('Tell us the feeling.')
-        st.caption('Start with a concept, or leave it blank to explore naturally flowing names.')
-        count = st.slider('Number of names', 10, 200, 50, step=10)
-        sizes = st.slider('Letter length', 4, 10, (5, 7))
-        quality_choice = st.selectbox(
-            'Pronunciation quality',
-            ['Smooth & easy to spell (recommended)', 'Balanced (more flexibility with letter pools)'],
-            help='Smooth rejects doubled letters, adjacent vowels, and awkward clusters. '
-                 'Letter pools and first-letter choices stay mandatory.'
-        )
-        strict_smooth = quality_choice.startswith('Smooth')
-        requested_letter_pool = st.text_input(
-            'Letter pool (optional; separate each letter with a comma)',
-            placeholder='e.g. m, l, a, y, e',
-            help='Use ONLY these letters when the name length is at most the pool size. '
-                 'When the name must be longer, the app uses every supplied letter and '
-                 'adds only enough extra letters to reach the requested length. '
-                 'Repeated letters count as separate tiles.'
-        )
-        # Derive the dropdown live so a fixed first letter always comes from
-        # the pool, rather than accidentally adding a foreign letter.
+left, right = st.columns([1, 2])
+with left:
+    if st.button('Generate fresh batch', type='primary', use_container_width=True):
+        exclusions = set(excluded.lower().splitlines()) | set(names) | set(ws['excluded'])
         try:
-            preview_pool = parse_letter_pool(requested_letter_pool)
-            pool_error = ''
+            pool = parse_letter_pool(requested_letter_pool)
         except ValueError as exc:
-            preview_pool, pool_error = (), str(exc)
-        if pool_error:
-            st.error(pool_error)
-        first_options = ['Any'] + (sorted(set(preview_pool)) if preview_pool else list(string.ascii_lowercase))
-        preferred_first = st.selectbox(
-            'Start names with (optional)', first_options,
-            format_func=lambda x: 'Any starting letter' if x == 'Any' else x.upper(),
-            help='Choose the first character. When you entered a pool, only letters '
-                 'from that pool can be chosen, and the chosen letter is consumed from it.'
-        )
-        first_letter = '' if preferred_first == 'Any' else preferred_first
-        if preview_pool:
-            lo, hi = sizes
-            if lo == hi:
-                explanation = (f'{len(preview_pool)} supplied tiles → names of {lo} letters: '
-                               + ('use only a subset of your tiles' if lo < len(preview_pool)
-                                  else 'use all of your tiles' if lo == len(preview_pool)
-                                  else f'use all tiles plus {lo-len(preview_pool)} new letters'))
+            st.error(str(exc))
+            st.stop()
+        topic = inspiration.strip()
+        generation_mode = 'random'
+        if topic:
+            # An AI key enables arbitrary topics and multilingual inspiration. Built-in
+            # offline themes work without a key and avoid adding latency/API cost.
+            if ai_key:
+                fresh, generation_status = ai_themed_generate(topic, count, sizes[0], sizes[1], exclusions, pool, first_letter, ai_key, strict=strict_smooth)
+                generation_mode = 'AI thematic'
+                if not fresh:
+                    st.warning(generation_status)
             else:
-                explanation = (f'{len(preview_pool)} supplied tiles → names of {lo}–{hi} letters; '
-                               'use only pool tiles when enough, otherwise add the exact deficit.')
-            st.caption(explanation)
-        inspiration = st.text_area(
-            'Describe your name inspiration (optional)',
-            placeholder='e.g. clothing, soft fleece, premium everyday apparel, inspired by Nepali and Japanese textile words',
-            help='Blank = completely random. With text, use topic-inspired roots. An optional OpenAI API key supports custom themes and broader language inspiration.'
-        )
-        st.caption('Blank inspiration = random names. Text = related invented names (not verified words or trademarks).')
-        st.caption('Smooth mode prioritizes comfortable spelling and pronunciation. If the chosen letter pool cannot form enough smooth names, fewer are returned.')
-        st.caption('Example: m, l, a, y, e + length 5 uses exactly those five letters. Length 7 adds two extra letters. Twelve supplied letters + length 5 takes a five-letter subset.')
-        st.caption('These choices affect new names only. Saved collections stay unchanged.')
-        with st.expander('Names to avoid (optional)'):
-            excluded = st.text_area('Exclude these names (one per line)', value='milay\nvilonuma\nvinoluma\naritzia\nlululemon')
-        if st.button('✦  Generate names', type='primary', use_container_width=True):
-            exclusions = set(excluded.lower().splitlines()) | set(names) | set(ws['excluded'])
-            try:
-                pool = parse_letter_pool(requested_letter_pool)
-            except ValueError as exc:
-                st.error(str(exc))
-                st.stop()
-            topic = inspiration.strip()
-            generation_mode = 'random'
-            if topic:
-                # An AI key enables arbitrary topics and multilingual inspiration. Built-in
-                # offline themes work without a key and avoid adding latency/API cost.
-                if ai_key:
-                    fresh, generation_status = ai_themed_generate(topic, count, sizes[0], sizes[1], exclusions, pool, first_letter, ai_key, strict=strict_smooth)
-                    generation_mode = 'AI thematic'
-                    if not fresh:
-                        st.warning(generation_status)
-                else:
-                    fresh = themed_generate(count, sizes[0], sizes[1], exclusions, pool, first_letter, topic, strict=strict_smooth)
-                    generation_mode = 'built-in thematic'
-                    if not theme_category(topic):
-                        st.warning('This topic is not in the offline inspiration bank. Add an OpenAI API key for arbitrary topics/language-inspired names, or try clothing, nature, comfort, or travel. No unrelated random names were substituted.')
-            else:
-                fresh = generate(count, sizes[0], sizes[1], seed=None, excluded=exclusions,
-                                 letter_pool=pool, first_letter=first_letter, strict=strict_smooth)
-            if fresh:
-                batch = {
-                    'id': uuid.uuid4().hex[:12],
-                    'label': f'Batch {len(ws["batches"]) + 1} — {datetime.now().strftime("%Y-%m-%d %H:%M")}',
-                    'created_at_utc': datetime.now(timezone.utc).isoformat(),
-                    'names': fresh,
-                    'letter_pool': list(pool),
-                    'first_letter': first_letter,
-                    'inspiration': topic,
-                    'generation_mode': generation_mode,
-                }
-                ws['batches'].append(batch)
-                st.session_state.chosen_batches = [batch['id']]
-                st.session_state.screen_selection = fresh.copy()
-                save_workspace()
-                if len(fresh) < count:
-                    st.warning(f'Only {len(fresh)} new unique names generated. Try a longer name length or a larger letter pool; a small fixed pool has limited unique combinations.')
-                st.rerun()
-            st.warning('No new names generated. Try a larger letter pool, a wider letter range, or a different inspiration topic. If all your supplied letters are consonants and no extra letters are permitted, there may be no easily pronounceable names.')
-        with st.expander('Have your own names? Import a list'):
-            custom = st.text_area('Paste names, one per line', height=90)
-        if st.button('Save pasted names to a collection', use_container_width=True):
-            additions = list(dict.fromkeys(re.sub('[^a-z]', '', x.lower()) for x in custom.splitlines()))
-            additions = [x for x in additions if len(x) >= 3 and x not in names and x not in ws['excluded']]
-            if additions:
-                batch = {'id': uuid.uuid4().hex[:12],
-                         'label': f'Custom batch {len(ws["batches"]) + 1} — {datetime.now().strftime("%Y-%m-%d %H:%M")}',
-                         'created_at_utc': datetime.now(timezone.utc).isoformat(), 'names': additions}
-                ws['batches'].append(batch)
-                st.session_state.chosen_batches = [batch['id']]
-                st.session_state.screen_selection = additions.copy()
-                save_workspace()
-                st.rerun()
-            st.info('No new valid names to add.')
-
-    with section_b:
-        st.markdown(gallery_summary(ws), unsafe_allow_html=True)
-        st.markdown('<div class="bn-section-kicker">A SIMPLE PROCESS</div>', unsafe_allow_html=True)
-        st.markdown('**01. Describe the vibe**')
-        st.caption('A mood, concept or industry is enough.')
-        st.markdown('**02. Shape the sound**')
-        st.caption('Adjust name length, first letter and your letter tiles.')
-        st.markdown('**03. Save what feels right**')
-        st.caption('Your ideas stay organized across batches in this workspace.')
-        if ws['batches']:
-            st.markdown('<div class="bn-section-kicker">MOST RECENT IDEAS</div>', unsafe_allow_html=True)
-            latest_names = ws['batches'][-1].get('names', [])
-            names_gallery(latest_names, limit=8)
+                fresh = themed_generate(count, sizes[0], sizes[1], exclusions, pool, first_letter, topic, strict=strict_smooth)
+                generation_mode = 'built-in thematic'
+                if not theme_category(topic):
+                    st.warning('This topic is not in the offline inspiration bank. Add an OpenAI API key for arbitrary topics/language-inspired names, or try clothing, nature, comfort, or travel. No unrelated random names were substituted.')
         else:
-            st.info('Your first collection begins with a single idea.')
+            fresh = generate(count, sizes[0], sizes[1], seed=None, excluded=exclusions,
+                             letter_pool=pool, first_letter=first_letter, strict=strict_smooth)
+        if fresh:
+            batch = {
+                'id': uuid.uuid4().hex[:12],
+                'label': f'Batch {len(ws["batches"]) + 1} — {datetime.now().strftime("%Y-%m-%d %H:%M")}',
+                'created_at_utc': datetime.now(timezone.utc).isoformat(),
+                'names': fresh,
+                'letter_pool': list(pool),
+                'first_letter': first_letter,
+                'inspiration': topic,
+                'generation_mode': generation_mode,
+            }
+            ws['batches'].append(batch)
+            st.session_state.chosen_batches = [batch['id']]
+            st.session_state.screen_selection = fresh.copy()
+            save_workspace()
+            if len(fresh) < count:
+                st.warning(f'Only {len(fresh)} new unique names generated. Try a longer name length or a larger letter pool; a small fixed pool has limited unique combinations.')
+            st.rerun()
+        st.warning('No new names generated. Try a larger letter pool, a wider letter range, or a different inspiration topic. If all your supplied letters are consonants and no extra letters are permitted, there may be no easily pronounceable names.')
+    custom = st.text_area('Or paste your own names, one per line', height=90)
+    if st.button('Save pasted names as a batch', use_container_width=True):
+        additions = list(dict.fromkeys(re.sub('[^a-z]', '', x.lower()) for x in custom.splitlines()))
+        additions = [x for x in additions if len(x) >= 3 and x not in names and x not in ws['excluded']]
+        if additions:
+            batch = {'id': uuid.uuid4().hex[:12],
+                     'label': f'Custom batch {len(ws["batches"]) + 1} — {datetime.now().strftime("%Y-%m-%d %H:%M")}',
+                     'created_at_utc': datetime.now(timezone.utc).isoformat(), 'names': additions}
+            ws['batches'].append(batch)
+            st.session_state.chosen_batches = [batch['id']]
+            st.session_state.screen_selection = additions.copy()
+            save_workspace()
+            st.rerun()
+        st.info('No new valid names to add.')
 
-with library_tab:
-    st.markdown('<div class="bn-section-kicker">02 / YOUR CREATIVE ARCHIVE</div>', unsafe_allow_html=True)
-    st.subheader('Your collections')
-    st.caption('Every batch stays together, so you can revisit ideas and pick your finalists.')
+with right:
+    st.subheader('Saved batches')
     if ws['batches']:
         label_to_id = {b['label'] + f' ({len(b["names"])} names)': b['id'] for b in ws['batches']}
         batch_ids = list(label_to_id.values())
@@ -927,9 +806,7 @@ with library_tab:
         current_names = scoped_names(ws, chosen_batch_ids)
         st.caption(f'{len(ws["batches"])} saved batches · {len(names)} unique names · {len(prior_results)} screened names')
         if current_names:
-            names_gallery(current_names, limit=36)
-            with st.expander('Copy all names in selected collections'):
-                st.text_area('Selected names', '\n'.join(n.upper() for n in current_names), height=155)
+            st.text_area('Names in selected batches', '\n'.join(n.upper() for n in current_names), height=160)
         st.download_button('Download all names (TXT)', '\n'.join(names), 'all_brand_names.txt', 'text/plain')
         st.download_button('Backup all batches + screenings (JSON)',
                            json.dumps(ws, ensure_ascii=False, indent=2), 'brand_name_lab_backup.json', 'application/json')
@@ -949,146 +826,127 @@ with library_tab:
                     st.error(f'Invalid backup: {exc}')
     else:
         current_names = []
-        st.info('Your creative archive is empty. Start in Create names to make your first collection.')
+        st.info('Generate a batch. It will automatically be saved to this Mac.')
 
-with check_tab:
-    st.markdown('<div class="bn-section-kicker">03 / DISCOVER CONFIDENCE</div>', unsafe_allow_html=True)
-    st.subheader('Review your shortlisted names')
-    st.caption('Select names from saved collections to run preliminary domain and web checks.')
-    if ws['batches']:
-        st.caption('Only the batches selected under **Saved batches** will be screened. Previously screened names are skipped by default.')
-        chosen_labels = [b['label'] for b in ws['batches'] if b['id'] in st.session_state.chosen_batches]
-        if chosen_labels:
-            st.info('Screening scope: ' + ' · '.join(chosen_labels) + f' — {len(current_names)} total names')
-        else:
-            st.warning('No batch selected. Choose one or more saved batches above to enable screening.')
-        already_checked = [n for n in current_names if n in prior_results and prior_results[n].get('screening_version', 0) >= SCREENING_VERSION]
-        unchecked = [n for n in current_names if n not in prior_results or prior_results[n].get('screening_version', 0) < SCREENING_VERSION]
-        show_checked = st.checkbox('Include previously screened names in selection (to rerun them)', value=False)
-        available_names = current_names if show_checked else unchecked
-        valid = set(available_names)
-        st.session_state.screen_selection = [n for n in st.session_state.screen_selection if n in valid]
-        controls = st.columns(3)
-        with controls[0]:
-            if st.button('Select all in chosen batches', use_container_width=True):
-                st.session_state.screen_selection = available_names.copy()
-                st.rerun()
-        with controls[1]:
-            if st.button('Select unchecked only', use_container_width=True):
-                st.session_state.screen_selection = unchecked.copy()
-                st.rerun()
-        with controls[2]:
-            if st.button('Clear selection', use_container_width=True):
-                st.session_state.screen_selection = []
-                st.rerun()
-        names_to_check = st.multiselect('Select names to screen', available_names, key='screen_selection')
-        st.caption(f'{len(names_to_check)} selected · {len(unchecked)} new or old-method results eligible for screening · {len(already_checked)} updated results')
-        queued = build_queue(current_names, names_to_check, prior_results, show_checked)
-        st.write(f'**Ready to screen: {len(queued)} names from {len(chosen_labels)} selected batch(es).**')
-        with st.expander('Preview the exact names that will be screened'):
-            st.code('\n'.join(queued) if queued else '(none)', language=None)
-        if show_checked:
-            st.warning('Previously screened selections will be checked again and their old results replaced.')
-        if len(queued) > 50:
-            st.warning('Checking many names may cause RDAP rate limits or consume paid web-search requests.')
-        if queued and serper_key.strip():
-            st.caption(f'Estimated Serper searches: {len(queued) * (2 if trademark_web_check else 1)} (one web search per name, plus one trademark-related web search if selected).')
-        if st.button(f'Run preliminary screening ({len(queued)} names)',
-                     disabled=not queued or not selected_domains, type='primary'):
-            # Make a fixed snapshot at click time; never use all saved names here.
-            run_queue = build_queue(scoped_names(ws, st.session_state.chosen_batches),
-                                    queued, prior_results, show_checked)
-            if not run_queue:
-                st.error('No names in the selected batch(es) are queued.')
-                st.stop()
-            progress = st.progress(0, text=f'Checking {len(run_queue)} names in selected batches…')
-            rows = []
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                futures = [pool.submit(candidate_worker, n, serper_key, selected_domains, ai_key, trademark_web_check) for n in run_queue]
-                for i, future in enumerate(as_completed(futures)):
-                    try:
-                        rows.append(future.result())
-                    except Exception as exc:
-                        st.error(f'Unable to process a name: {exc}')
-                    progress.progress((i + 1)/len(futures), text=f'Checked {i+1}/{len(futures)} names')
-            st.session_state.last_screened_batch_ids = list(st.session_state.chosen_batches)
-            prior_results.update({r['name']: r for r in rows})
-            ws['results'] = list(prior_results.values())
-            save_workspace()
-            st.success(f'Saved screening results for {len(rows)} names.')
+st.divider()
+st.subheader('Screen candidates')
+if ws['batches']:
+    st.caption('Only the batches selected under **Saved batches** will be screened. Previously screened names are skipped by default.')
+    chosen_labels = [b['label'] for b in ws['batches'] if b['id'] in st.session_state.chosen_batches]
+    if chosen_labels:
+        st.info('Screening scope: ' + ' · '.join(chosen_labels) + f' — {len(current_names)} total names')
+    else:
+        st.warning('No batch selected. Choose one or more saved batches above to enable screening.')
+    already_checked = [n for n in current_names if n in prior_results and prior_results[n].get('screening_version', 0) >= SCREENING_VERSION]
+    unchecked = [n for n in current_names if n not in prior_results or prior_results[n].get('screening_version', 0) < SCREENING_VERSION]
+    show_checked = st.checkbox('Include previously screened names in selection (to rerun them)', value=False)
+    available_names = current_names if show_checked else unchecked
+    valid = set(available_names)
+    st.session_state.screen_selection = [n for n in st.session_state.screen_selection if n in valid]
+    controls = st.columns(3)
+    with controls[0]:
+        if st.button('Select all in chosen batches', use_container_width=True):
+            st.session_state.screen_selection = available_names.copy()
             st.rerun()
+    with controls[1]:
+        if st.button('Select unchecked only', use_container_width=True):
+            st.session_state.screen_selection = unchecked.copy()
+            st.rerun()
+    with controls[2]:
+        if st.button('Clear selection', use_container_width=True):
+            st.session_state.screen_selection = []
+            st.rerun()
+    names_to_check = st.multiselect('Select names to screen', available_names, key='screen_selection')
+    st.caption(f'{len(names_to_check)} selected · {len(unchecked)} new or old-method results eligible for screening · {len(already_checked)} updated results')
+    queued = build_queue(current_names, names_to_check, prior_results, show_checked)
+    st.write(f'**Ready to screen: {len(queued)} names from {len(chosen_labels)} selected batch(es).**')
+    with st.expander('Preview the exact names that will be screened'):
+        st.code('\n'.join(queued) if queued else '(none)', language=None)
+    if show_checked:
+        st.warning('Previously screened selections will be checked again and their old results replaced.')
+    if len(queued) > 50:
+        st.warning('Checking many names may cause RDAP rate limits or consume paid web-search requests.')
+    if queued and serper_key.strip():
+        st.caption(f'Estimated Serper searches: {len(queued) * (2 if trademark_web_check else 1)} (one web search per name, plus one trademark-related web search if selected).')
+    if st.button(f'Run preliminary screening ({len(queued)} names)',
+                 disabled=not queued or not selected_domains, type='primary'):
+        # Make a fixed snapshot at click time; never use all saved names here.
+        run_queue = build_queue(scoped_names(ws, st.session_state.chosen_batches),
+                                queued, prior_results, show_checked)
+        if not run_queue:
+            st.error('No names in the selected batch(es) are queued.')
+            st.stop()
+        progress = st.progress(0, text=f'Checking {len(run_queue)} names in selected batches…')
+        rows = []
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(candidate_worker, n, serper_key, selected_domains, ai_key, trademark_web_check) for n in run_queue]
+            for i, future in enumerate(as_completed(futures)):
+                try:
+                    rows.append(future.result())
+                except Exception as exc:
+                    st.error(f'Unable to process a name: {exc}')
+                progress.progress((i + 1)/len(futures), text=f'Checked {i+1}/{len(futures)} names')
+        st.session_state.last_screened_batch_ids = list(st.session_state.chosen_batches)
+        prior_results.update({r['name']: r for r in rows})
+        ws['results'] = list(prior_results.values())
+        save_workspace()
+        st.success(f'Saved screening results for {len(rows)} names.')
+        st.rerun()
 
-    if ws['results']:
-        st.subheader('Domain overview')
-        st.caption('A clear first glance at domain records. NOT FOUND does not mean purchasable or legally available.')
-        view = st.radio('Display results', ['Selected batches only', 'All saved results'], horizontal=True, index=0)
-        st.caption('This table is historical saved results, not the current screening queue. Switch to All saved results only if you want to browse other batches.')
-        allowed = set(current_names) if view == 'Selected batches only' else None
-        rows = [r for r in ws['results'] if allowed is None or r['name'] in allowed]
-        # No medium-or-higher language flags first, then all-domain NOT FOUND.
-        # Old history remains visibly NOT CHECKED rather than silently treated as clean.
-        for r in rows:
-            if 'remarks' not in r:
-                r['remarks'] = 'NOT CHECKED — pre-v1.5 result (rerun screening)'
-        rows = sorted(rows, key=lambda r: (
-            r.get('priority_rank', 1),
-            1 if r.get('language_risk_rank',0) > 0 else 0,
-            0 if fully_not_found(r, selected_domains) else 1,
-            r['name'].lower()))
-        matches = sum(fully_not_found(r, selected_domains) for r in rows)
-        st.write(f'**{matches}** of **{len(rows)}** shown have NOT FOUND in the selected domain extensions (not registrar-confirmed).')
-        cols = ['name'] + ['.' + t for t in selected_domains] + ['searched_at_utc']
-        st.dataframe([{k: r.get(k, '—') for k in cols} for r in rows], use_container_width=True, hide_index=True)
-        st.caption('Technical screening fields are hidden from this view. They remain in your exports and Advanced details below.')
-        st.download_button('Download sorted screening CSV', export_csv(rows), 'brand_name_screening.csv', 'text/csv')
-        with st.expander('Advanced screening details — web, trademarks, remarks & priority', expanded=False):
-            technical_cols = ['name', 'web_hits', 'web_status', 'trademark_web_hits',
-                              'trademark_web_status', 'trademark', 'remarks', 'priority',
-                              'language_review_status', 'searched_at_utc']
-            st.dataframe([{k: r.get(k, '—') for k in technical_cols} for r in rows],
-                         use_container_width=True, hide_index=True)
-            st.caption('These are preliminary automated signals, not official trademark clearance.')
-            if rows:
-                chosen = st.selectbox('Inspect name evidence', [r['name'] for r in rows])
-                record = next(r for r in rows if r['name'] == chosen)
-                st.write(f"**Web:** {record.get('web_status', 'not checked')} — {record.get('web_hits','NOT CHECKED')} exact mentions in {record.get('web_results_returned', 0)} returned results")
-                st.write(f"**Trademark-related web discovery:** {record.get('trademark_web_status', 'not checked')} — {record.get('trademark_web_hits','NOT CHECKED')} possible mentions")
-                st.info('Trademark-related web discovery is NOT an official trademark-register search. Even with zero mentions, examine CIPO and USPTO directly, including similar names and Class 25 where relevant.')
-                st.write(f"**Language screen:** {record.get('language_review_status', 'NOT CHECKED — old result')}")
-                for finding in record.get('language_risk', []):
-                    st.write(f"- {finding['language']}: {finding['risk']} — {finding.get('source','unverified')}")
-                    if finding.get('note'):
-                        st.caption(finding['note'])
-                st.markdown('**General web search results**')
-                for hit in record.get('web_results', []):
-                    st.markdown(f"- [{'EXACT' if hit.get('exact_hint') else 'Related'}] [{hit['title']}]({hit['url']}) — {hit['snippet'][:180]}")
-                st.markdown('**Trademark-related web results (unverified)**')
-                for hit in record.get('trademark_web_results', []):
-                    st.markdown(f"- [{'POSSIBLE' if hit.get('trademark_hint') else 'Related'}] [{hit['title']}]({hit['url']}) — {hit['snippet'][:180]}")
-                for t in selected_domains:
-                    rdap_link = record.get('.' + t + ' RDAP', '')
-                    st.markdown(f"- **{chosen}.{t}** — {record.get('.' + t, 'not checked')}" +
-                                (f' · [RDAP record]({rdap_link})' if rdap_link else ''))
+if ws['results']:
+    st.subheader('Results: language-risk flags and domain findings')
+    st.caption('Remarks shows language and MEDIUM/HIGH/VERY HIGH risk where flagged. Names without a complete language check are not labeled safe. Domain NOT FOUND still needs registrar verification.')
+    view = st.radio('Display results', ['Selected batches only', 'All saved results'], horizontal=True, index=0)
+    st.caption('This table is historical saved results, not the current screening queue. Switch to All saved results only if you want to browse other batches.')
+    allowed = set(current_names) if view == 'Selected batches only' else None
+    rows = [r for r in ws['results'] if allowed is None or r['name'] in allowed]
+    # No medium-or-higher language flags first, then all-domain NOT FOUND.
+    # Old history remains visibly NOT CHECKED rather than silently treated as clean.
+    for r in rows:
+        if 'remarks' not in r:
+            r['remarks'] = 'NOT CHECKED — pre-v1.5 result (rerun screening)'
+    rows = sorted(rows, key=lambda r: (
+        r.get('priority_rank', 1),
+        1 if r.get('language_risk_rank',0) > 0 else 0,
+        0 if fully_not_found(r, selected_domains) else 1,
+        r['name'].lower()))
+    matches = sum(fully_not_found(r, ['com', 'ca', 'in']) for r in rows)
+    st.write(f'**{matches}** of **{len(rows)}** shown have NOT FOUND in the selected domain extensions (not registrar-confirmed).')
+    cols = ['name', '.com', '.ca', '.in', 'searched_at_utc']
+    st.dataframe([{k: r.get(k, '—') for k in cols} for r in rows], use_container_width=True, hide_index=True)
+    st.download_button('Download sorted screening CSV', export_csv(rows), 'brand_name_screening.csv', 'text/csv')
+    if rows:
+        chosen = st.selectbox('Inspect name evidence', [r['name'] for r in rows])
+        record = next(r for r in rows if r['name'] == chosen)
+        st.write(f"**Web:** {record.get('web_status', 'not checked')} — {record.get('web_hits','NOT CHECKED')} exact mentions in {record.get('web_results_returned', 0)} returned results")
+        st.write(f"**Trademark-related web discovery:** {record.get('trademark_web_status', 'not checked')} — {record.get('trademark_web_hits','NOT CHECKED')} possible mentions")
+        st.info('Trademark-related web discovery is NOT an official trademark-register search. Even with zero mentions, examine CIPO and USPTO directly, including similar names and Class 25 where relevant.')
+        st.write(f"**Language screen:** {record.get('language_review_status', 'NOT CHECKED — old result')}")
+        for finding in record.get('language_risk', []):
+            st.write(f"- {finding['language']}: {finding['risk']} — {finding.get('source','unverified')}")
+            if finding.get('note'):
+                st.caption(finding['note'])
+        st.markdown('**General web search results**')
+        for hit in record.get('web_results', []):
+            st.markdown(f"- [{'EXACT' if hit.get('exact_hint') else 'Related'}] [{hit['title']}]({hit['url']}) — {hit['snippet'][:180]}")
+        st.markdown('**Trademark-related web results (unverified)**')
+        for hit in record.get('trademark_web_results', []):
+            st.markdown(f"- [{'POSSIBLE' if hit.get('trademark_hint') else 'Related'}] [{hit['title']}]({hit['url']}) — {hit['snippet'][:180]}")
+        for t in selected_domains:
+            rdap_link = record.get('.' + t + ' RDAP', '')
+            st.markdown(f"- **{chosen}.{t}** — {record.get('.' + t, 'not checked')}" +
+                        (f' · [RDAP record]({rdap_link})' if rdap_link else ''))
 
+st.divider()
+st.subheader('Official trademark review — REQUIRED before choosing a name')
+st.write('Official trademark registries are NOT queried automatically. Web mentions may point to possible matches, but are not official registry evidence. Search exact names, variants, phonetic similarities, translations, and relevant goods/services (especially Nice Class 25) in the official databases.')
+for name,url in LINKS.items():
+    st.markdown(f'- [{name}]({url})')
 
-    with st.expander('Official registries & manual verification', expanded=False):
-        st.caption('Official trademark databases are not automatically queried. Review exact names, similar sounds, translations and related goods before using a name.')
-        for registry_name, registry_url in LINKS.items():
-            st.markdown(f'- [{registry_name}]({registry_url})')
-        st.markdown('**Search any finalist manually**')
-        query_name = st.text_input('Name to investigate', value=current_names[0] if current_names else '')
-        if query_name:
-            q = quote('"' + query_name + '"')
-            st.markdown(
-                f'[Google exact-name search](https://www.google.com/search?q={q}) · '
-                f'[Bing exact-name search](https://www.bing.com/search?q={q}) · '
-                f'[Search similar apparel usage](https://www.google.com/search?q={quote(query_name+" clothing brand")})'
-            )
-        st.info('RDAP NOT FOUND is not a registrar purchase confirmation. Online mentions are not legal clearance.')
+st.subheader('Search links for any finalist')
+query_name = st.text_input('Name to investigate manually', value=names[0] if names else '')
+if query_name:
+    q = quote('"'+query_name+'"')
+    st.markdown(f'[Google exact-name search](https://www.google.com/search?q={q}) · [Bing exact-name search](https://www.bing.com/search?q={q}) · [Google similar apparel search](https://www.google.com/search?q={quote(query_name+" clothing brand")})')
 
-
-st.markdown(
-    '<div class="bn-footer"><span>✳ BRAND NAME LAB · THE CREATIVE STUDIO</span>'
-    '<span>Names are creative suggestions. Domain and legal availability require independent verification.</span></div>',
-    unsafe_allow_html=True
-)
+st.info('DECISION RULE: shortlist only after clean preliminary checks. Then verify all domains at a registrar checkout and perform professional trademark clearance in target markets. “No hits” is never proof of legal availability.')
